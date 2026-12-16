@@ -31,7 +31,18 @@ function getWorker(){
   }
   return worker;
 }
-let storedFaces,compactLoader;
+let storedFaces,compactLoader,historyFaces,historyArt;
+async function historyFace(key){
+  if(!historyFaces){
+    if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+    historyFaces=JSON.parse(document.getElementById('card-history-faces')?.textContent||'{}');
+  }
+  if(!Object.hasOwn(historyFaces,key))throw Error('Unknown historical face '+key);
+  const face=historyFaces[key];
+  if(face.base)return face;
+  historyArt??=JSON.parse(document.getElementById('card-history-art').textContent);
+  return {...face,background:historyArt[face.background]};
+}
 function faceStore(){
   if(!storedFaces)storedFaces=(async()=>{
     if(!globalThis.caches)return null;
@@ -45,12 +56,13 @@ function faceStore(){
 }
 async function compose(key){
   if(!/^[\w-]+$/.test(key))throw new Error('Invalid card key');
-  if(!window.CompactCardLoader){await script('decode.js');await script('compact-loader.js');}
+  if(!window.CompactCardLoader)await script('compact-loader.js');
   if(!compactLoader)compactLoader=CompactCardLoader.create(assets);
-  const recipe=await compactLoader.load(key);
+  const historical=key.startsWith('history-');
+  const recipe=await compactLoader.load(key,historical?await historyFace(key):null);
   // Hash the resolved per-card recipe, so a sibling's change does not evict this face.
-  const text=JSON.stringify(recipe);
-  const digest=globalThis.crypto?.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join(''):null;
+  const text=historical?null:JSON.stringify([recipe.n,recipe.s,recipe.v,recipe.type,recipe.fontVersion,recipe.renderer]);
+  const digest=text&&globalThis.crypto?.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join(''):null;
   const store=digest?await faceStore():null,storedUrl=new URL(`rendered/${key}/${digest}.png`,base).href;
   const saved=store?await store.match(storedUrl).catch(()=>null):null;
   if(saved){stats.rendered++;stats.cacheHits++;return URL.createObjectURL(await saved.blob());}
@@ -58,8 +70,8 @@ async function compose(key){
   if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
     blob=await new Promise((resolve,reject)=>{const id=++sequence;pending.set(id,{resolve,reject});getWorker().postMessage({id,recipe,base:assets});});
   }else{
-    if(!window.CardScene){await script('resample.js');await script('render.js');}
-    const canvas=await CardScene.render(recipe.n,assets,recipe.s,recipe.v);
+    if(!window.CardType)await Promise.all(['resample.js','render.js','type.js'].map(script));
+    const canvas=await CardType.render(recipe,assets);
     blob=canvas.convertToBlob?await canvas.convertToBlob({type:'image/png'}):await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
   }
   if(store)store.put(storedUrl,new Response(blob,{headers:{'Content-Type':'image/png'}})).then(async()=>{
@@ -98,7 +110,12 @@ function start(im){
   render(state.key).then(url=>{
     if(states.get(im)!==state)return;
     im.src=url;im.dataset.cardRendered=state.key;im.classList.remove('asset-missing');setTimeout(trim,0);
-  }).catch(error=>{if(states.get(im)!==state)return;stats.failed++;im.dataset.cardError=state.key;console.warn('Shared card failed; using preserved WebP',error);im.src=fallback(state.key);});
+  }).catch(error=>{if(states.get(im)!==state)return;stats.failed++;im.dataset.cardError=state.key;if(state.key.startsWith('history-')){
+      console.warn('Historical card unavailable',error);
+      im.removeAttribute('src');im.classList.add('asset-missing');
+    }else{
+      console.warn('Shared card failed; using preserved WebP',error);im.src=fallback(state.key);
+    }});
 }
 const observer=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting)start(e.target);},{rootMargin:'350px'}):null;
 function scan(root){if(root instanceof HTMLImageElement)hydrate(root);root.querySelectorAll?.('img').forEach(hydrate);}
