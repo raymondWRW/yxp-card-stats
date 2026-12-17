@@ -33,16 +33,21 @@ UnityPy.config.FALLBACK_UNITY_VERSION = "2020.3.49f1"   # the version is strippe
 # wiki pool anchor -> config pool id, matched on round range, skip cost and option count
 POOLMAP = {
     "sword-spirit-pool-1": 2, "sword-spirit-pool-2": 26, "sword-spirit-pool-3": 15,
-    "long-ying-pool-1": 20, "long-ying-pool-2": 3, "dan-ge-pool-1": 4,
+    "sword-spirit-pool-4": 40,
+    "long-ying-pool-1": 20, "long-ying-pool-2": 37, "long-ying-pool-3": 3, "dan-ge-pool-1": 4,
     "xuan-si-pool-1": 10, "xuan-si-pool-2": 22, "xuan-si-pool-3": 18,
     "the-old-man-in-white-pool-1": 19, "the-old-man-in-white-pool-2": 5,
-    "mo-minggui-pool-1": 13, "mo-feiming-pool-1": 6, "mo-feiming-pool-2": 14,
-    "gongshu-ju-pool-1": 23, "gongshu-yao-pool-1": 17, "gongshu-yao-pool-2": 7,
+    "mo-minggui-pool-1": 13, "mo-minggui-pool-2": 35,
+    "mo-feiming-pool-1": 6, "mo-feiming-pool-2": 14, "mo-feiming-pool-3": 39,
+    "gongshu-ju-pool-1": 23, "gongshu-yao-pool-1": 17, "gongshu-yao-pool-2": 38, "gongshu-yao-pool-3": 7,
     "jiu-jie-pool-1": 8, "jiu-jie-pool-2": 28, "black-sphere-pool-1": 9,
     "getian-yin-pool-1": 29, "getian-yin-pool-2": 1,
     "danqingke-pool-1": 12, "danqingke-pool-2": 16, "danqingke-pool-3": 21,
     "chaos-devil-pool-1": 11, "chaos-devil-pool-2": 27,
     "suanni-pool-1": 24, "suanni-pool-2": 25,
+    # pools 30-40 arrived with the 2026-12 patch; the wiki renumbered long-ying / gongshu-yao then
+    "character-phantom-pool-1": 30, "ni-jue-pool-1": 31, "ni-jue-pool-2": 34,
+    "inspiration-sword-devil-pool-1": 32, "spirit-of-earth-pool-1": 33, "yu-he-pool-1": 36,
 }
 
 
