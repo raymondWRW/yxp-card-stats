@@ -81,7 +81,12 @@ class Chunk:
         self.authoritative = set()      # (game, round, uid) rows written by that player's own self-record
 
     def add_record(self, d, shard):
-        gid = d["gameId"]
+        # Newer shards (from ~35.2M) have records with no gameId (and no endTs). codeId is the
+        # dataset's per-game sequence number (1:1 with gameId wherever both exist, and a game never
+        # spans shards), so it stands in as the game key. Returns False when a record has neither.
+        gid = d.get("gameId") or (f"code-{d['codeId']}" if d.get("codeId") else None)
+        if gid is None:
+            return False
         if gid not in self.games:
             self.games[gid] = {
                 "game_id": gid, "season": d["seasonMec"], "game_mode": d["gameMode"],
@@ -149,6 +154,7 @@ class Chunk:
                 if uid != subject:
                     # opponent rows are only trustworthy for what the shared round shows; keep anyway
                     pass
+        return True
 
     def tables(self, shard=None):
         """-> {table_name: pa.Table}; rounds sorted by (game_id, round)."""
@@ -236,7 +242,8 @@ def convert_shard(chunk, shard, raw):
             continue
         if not d.get("roundStats"):
             continue
-        chunk.add_record(d, shard)
+        if chunk.add_record(d, shard) is False:
+            continue
         kept += 1
     return seen, kept
 
