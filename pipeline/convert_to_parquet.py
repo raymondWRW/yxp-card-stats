@@ -241,11 +241,17 @@ def convert_shard(chunk, shard, raw):
     return seen, kept
 
 
+def shard_path(shard):
+    """Repo path of a source shard. The upstream dataset keeps them in archives/<NN>/<id>.tar.zst
+    (NN = id // 1,000,000); they used to sit at the repo root."""
+    return f"archives/{int(shard) // 1000000}/{shard}.tar.zst"
+
+
 def fetch(shard):
     import requests
     for a in range(5):
         try:
-            r = requests.get(f"{BASE}/{shard}.tar.zst", timeout=300)
+            r = requests.get(f"{BASE}/{shard_path(shard)}", timeout=300)
             r.raise_for_status()
             return r.content
         except Exception:
@@ -272,7 +278,7 @@ def list_source_shards():
     for f in HfApi().list_repo_tree(SRC_REPO, repo_type="dataset", recursive=True):
         n = getattr(f, "path", "")
         if n.endswith(".tar.zst"):
-            ids.append(int(n.split(".")[0]))
+            ids.append(int(os.path.basename(n).split(".")[0]))
     return sorted(ids)
 
 
